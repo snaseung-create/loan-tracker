@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>엄마 빌린돈 상환 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(160deg,#0d0d1a,#141428,#0d1117);color:#e0e0ee;font-family:'Pretendard Variable','Noto Sans KR','Apple SD Gothic Neo',sans-serif;min-height:100vh;padding:28px 20px 60px}
+.wrap{max-width:960px;margin:0 auto}
+.header{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00d2ff,#7b68ee);display:flex;align-items:center;justify-content:center;font-size:18px}
+.tag{font-size:10px;letter-spacing:3px;color:#7b68ee;font-weight:600;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.2}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+.kpi{border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:16px 14px}
+.kpi .icon{font-size:18px;margin-bottom:6px}
+.kpi .label{font-size:10px;color:#8892a6;font-weight:500;margin-bottom:2px}
+.kpi .val{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.progress-box{margin-bottom:28px;background:rgba(255,255,255,.03);border-radius:14px;border:1px solid rgba(255,255,255,.05);padding:16px 18px}
+.progress-top{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px}
+.bar-bg{height:10px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#00d2ff,#7b68ee,#a855f7);box-shadow:0 0 16px rgba(0,210,255,.3);transition:width .6s cubic-bezier(.4,0,.2,1)}
+.progress-bottom{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:#555b6e}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.chart-card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:18px 12px 10px}
+.chart-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:14px;padding-left:6px}
+.info-row{display:flex;gap:12px;margin-bottom:28px}
+.info-card{flex:1;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.info-icon{font-size:28px}
+.info-label{font-size:10px;color:#8892a6}
+.info-val{font-size:22px;font-weight:800}
+.filter-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.filter-row h2{font-size:16px;font-weight:700;color:#fff}
+.filters{display:flex;gap:4px}
+.fbtn{padding:5px 12px;border-radius:8px;font-size:11px;font-weight:600;border:1px solid rgba(255,255,255,.08);background:transparent;color:#8892a6;cursor:pointer;transition:all .15s}
+.fbtn:hover{background:rgba(255,255,255,.08)}
+.fbtn.active{border-color:#7b68ee;background:rgba(123,104,238,.15);color:#a78bfa}
+.tbl-wrap{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{padding:11px 12px;font-weight:600;font-size:10.5px;color:#555b6e;letter-spacing:.4px;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.07)}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.035);transition:opacity .3s}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+tbody td{padding:9px 12px}
+.chk{width:28px;height:28px;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff;transition:all .2s}
+.chk:hover{transform:scale(1.15)}
+.chk.on{background:linear-gradient(135deg,#00d2ff,#7b68ee);box-shadow:0 2px 10px rgba(0,210,255,.3)}
+.chk.off{background:rgba(255,255,255,.06)}
+.mini-bar{width:44px;height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.mini-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#00d2ff,#7b68ee)}
+.tbl-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);font-size:11px}
+.footer{text-align:center;margin-top:24px;font-size:10px;color:#3a3f52;line-height:1.6}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:6px;font-size:10px;color:#8892a6}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ring{width:54px;height:54px;border-radius:50%;border:4px solid #00d2ff;border-right-color:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#00d2ff}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+var TOTAL=60000000;
+function fmt(n){return n.toLocaleString("ko-KR")}
+
+var schedule=[
+{idx:1,date:"2025-06-20",amount:2500000},{idx:2,date:"2025-07-20",amount:2500000},
+{idx:3,date:"2025-08-20",amount:2500000},{idx:4,date:"2025-09-20",amount:2500000},
+{idx:5,date:"2025-10-20",amount:2500000},{idx:6,date:"2025-11-20",amount:2500000},
+{idx:7,date:"2025-12-20",amount:2000000},{idx:8,date:"2026-01-20",amount:2000000},
+{idx:9,date:"2026-02-20",amount:2000000},{idx:10,date:"2026-03-20",amount:2000000}
+];
+var cum=schedule.reduce(function(s,r){return s+r.amount},0);
+var y=2026,m=4,idx=11;
+while(cum<TOTAL){var p=Math.min(2000000,TOTAL-cum);schedule.push({idx:idx,date:y+"-"+String(m).padStart(2,"0")+"-20",amount:p});cum+=p;idx++;m++;if(m>12){m=1;y++;}}
+
+var TODAY=new Date("2026-04-15");
+var paid={};
+schedule.forEach(function(r){if(new Date(r.date)<=TODAY)paid[r.idx]=true;});
+var filter="all";
+var areaChart=null,barChart=null;
+
+function calc(){
+var c=0,rows=[];
+schedule.forEach(function(r){
+var ip=!!paid[r.idx];if(ip)c+=r.amount;
+var d=new Date(r.date);
+rows.push({idx:r.idx,date:r.date,amount:r.amount,isPaid:ip,cumulative:c,remaining:TOTAL-c,
+label:String(d.getFullYear()).slice(2)+"."+String(d.getMonth()+1).padStart(2,"0"),
+dateStr:d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일"});
+});
+var tp=rows.filter(function(r){return r.isPaid}).reduce(function(s,r){return s+r.amount},0);
+return{rows:rows,totalPaid:tp,remaining:TOTAL-tp,pct:((tp/TOTAL)*100).toFixed(1),paidCount:rows.filter(function(r){return r.isPaid}).length};
+}
+
+function render(){
+var d=calc();
+var filtered=filter==="paid"?d.rows.filter(function(r){return r.isPaid}):filter==="upcoming"?d.rows.filter(function(r){return!r.isPaid}):d.rows;
+var html='<div class="header"><div class="logo">💰</div><div><div class="tag">Repayment Tracker</div><h1>엄마 빌린돈 상환 관리</h1></div></div>';
+html+='<div class="kpi-row">';
+[{icon:"🏦",label:"총 빌린 금액",val:fmt(TOTAL/10000)+"만",color:"#fff",bg:"linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.02))"},
+{icon:"✅",label:"상환 완료",val:fmt(d.totalPaid/10000)+"만",color:"#00d2ff",bg:"linear-gradient(135deg,rgba(0,210,255,.1),rgba(0,210,255,.02))"},
+{icon:"📌",label:"남은 금액",val:fmt(d.remaining/10000)+"만",color:"#ff6b6b",bg:"linear-gradient(135deg,rgba(255,107,107,.1),rgba(255,107,107,.02))"},
+{icon:"📊",label:"상환율",val:d.pct+"%",color:"#7b68ee",bg:"linear-gradient(135deg,rgba(123,104,238,.1),rgba(123,104,238,.02))"}
+].forEach(function(k){html+='<div class="kpi" style="background:'+k.bg+'"><div class="icon">'+k.icon+'</div><div class="label">'+k.label+'</div><div class="val" style="color:'+k.color+'">'+k.val+'</div></div>';});
+html+='</div>';
+html+='<div class="progress-box"><div class="progress-top"><span style="color:#8892a6">'+d.paidCount+'회 완료 / 총 '+schedule.length+'회</span><span style="color:#00d2ff;font-weight:700">'+d.pct+'%</span></div><div class="bar-bg"><div class="bar-fill" style="width:'+d.pct+'%"></div></div><div class="progress-bottom"><span>0원</span><span>예상 완납: '+schedule[schedule.length-1].date+'</span><span>'+fmt(TOTAL)+'원</span></div></div>';
+html+='<div class="charts"><div class="chart-card"><div class="chart-title">누적 상환 · 잔액 추이</div><canvas id="areaC" height="200"></canvas></div><div class="chart-card"><div class="chart-title">회차별 상환 금액</div><canvas id="barC" height="200"></canvas><div class="legend"><span><span class="dot" style="background:#00d2ff"></span>완료</span><span><span class="dot" style="background:rgba(123,104,238,.3)"></span>예정</span></div></div></div>';
+html+='<div class="info-row"><div class="info-card"><div class="ring">'+d.pct+'%</div><div><div class="info-label">상환 진행률</div><div class="info-val" style="color:#fff">'+d.pct+'<span style="font-size:12px;color:#8892a6">%</span></div></div></div>';
+html+='<div class="info-card"><div class="info-icon">🗓️</div><div><div class="info-label">남은 회차</div><div class="info-val" style="color:#fff">'+(schedule.length-d.paidCount)+'<span style="font-size:12px;color:#8892a6">회</span></div></div></div>';
+html+='<div class="info-card"><div class="info-icon">💵</div><div><div class="info-label">남은 금액</div><div class="info-val" style="color:#ff6b6b">'+fmt(d.remaining/10000)+'<span style="font-size:12px;color:#8892a6">만원</span></div></div></div></div>';
+html+='<div class="filter-row"><h2>📋 상환 내역</h2><div class="filters">';
+[{k:"all",l:"전체 ("+schedule.length+")"},{k:"paid",l:"완료 ("+d.paidCount+")"},{k:"upcoming",l:"예정 ("+(schedule.length-d.paidCount)+")"}].forEach(function(f){
+html+='<button class="fbtn'+(filter===f.k?' active':'')+'" onclick="setFilter(\''+f.k+'\')">'+f.l+'</button>';});
+html+='</div></div>';
+html+='<div class="tbl-wrap"><div style="overflow-x:auto"><table><thead><tr>';
+["회차","상환일","상환 금액","상환여부","누적 상환 금액","남은 잔액","진행률"].forEach(function(th,i){
+html+='<th style="text-align:'+(i===0||i===3?"center":i===1?"left":"right")+'">'+th+'</th>';});
+html+='</tr></thead><tbody>';
+filtered.forEach(function(r,i){
+var rp=((r.cumulative/TOTAL)*100).toFixed(1);
+html+='<tr style="opacity:'+(r.isPaid?1:.55)+';background:'+(i%2===1?"rgba(255,255,255,.012)":"transparent")+'">';
+html+='<td style="text-align:center;font-weight:700;color:#fff;font-size:12px">'+r.idx+'</td>';
+html+='<td style="text-align:left;color:#c8d6e5;white-space:nowrap">'+r.dateStr+'</td>';
+html+='<td style="text-align:right;font-weight:600;color:'+(r.isPaid?"#00d2ff":"#7b68ee")+'">'+fmt(r.amount)+'원</td>';
+html+='<td style="text-align:center"><button class="chk '+(r.isPaid?"on":"off")+'" onclick="toggle('+r.idx+')">'+(r.isPaid?"✓":"")+'</button></td>';
+html+='<td style="text-align:right;color:#e0e0ee">'+fmt(r.cumulative)+'원</td>';
+html+='<td style="text-align:right;color:'+(r.remaining===0?"#00d2ff":"#ff6b6b")+';font-weight:'+(r.remaining===0?700:400)+'">'+(r.remaining===0?"🎉 완납!":fmt(r.remaining)+"원")+'</td>';
+html+='<td style="text-align:right"><span class="mini-bar"><span class="mini-fill" style="width:'+rp+'%"></span></span><span style="font-size:10px;color:#555b6e">'+rp+'%</span></td></tr>';});
+html+='</tbody></table></div><div class="tbl-footer"><span style="color:#555b6e">'+filtered.length+'건 표시</span><span style="color:#7b68ee;font-weight:700">예상 완납일: '+schedule[schedule.length-1].date.replace(/-/g,".")+'</span></div></div>';
+html+='<div class="footer">※ 상환여부 버튼을 클릭하면 실시간으로 누적 금액과 차트가 업데이트됩니다<br>※ 26년 4월부터는 월 200만원 기준 예상 스케줄이며, 실제 상환 금액에 따라 변동될 수 있습니다</div>';
+document.getElementById("app").innerHTML=html;
+
+var labels=d.rows.map(function(r){return r.label});
+var cumData=[],remData=[],barData=[],barColors=[];
+var cc=0;
+schedule.forEach(function(r){cc+=r.amount;cumData.push(cc);remData.push(TOTAL-cc);barData.push(r.amount);barColors.push(paid[r.idx]?"#00d2ff":"rgba(123,104,238,.3)");});
+if(areaChart)areaChart.destroy();if(barChart)barChart.destroy();
+
+var ac=document.getElementById("areaC");
+if(ac){areaChart=new Chart(ac,{type:"line",data:{labels:labels,datasets:[
+{label:"누적 상환",data:cumData,borderColor:"#00d2ff",backgroundColor:"rgba(0,210,255,.1)",fill:true,tension:.3,pointRadius:0,borderWidth:2},
+{label:"잔액",data:remData,borderColor:"#ff6b6b",backgroundColor:"rgba(255,107,107,.06)",fill:true,tension:.3,pointRadius:0,borderWidth:1.5}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"#1a1a2e",titleColor:"#fff",bodyColor:"#c8d6e5",borderColor:"rgba(255,255,255,.08)",borderWidth:1,callbacks:{label:function(ctx){return ctx.dataset.label+": "+fmt(ctx.raw)+"원"}}}},scales:{x:{ticks:{color:"#555b6e",font:{size:9},maxTicksLimit:8},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#555b6e",font:{size:9},callback:function(v){return(v/10000).toFixed(0)+"만"}},grid:{color:"rgba(255,255,255,.04)"}}}}});}
+
+var bc=document.getElementById("barC");
+if(bc){barChart=new Chart(bc,{type:"bar",data:{labels:labels,datasets:[
+{label:"상환 금액",data:barData,backgroundColor:barColors,borderRadius:3}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"#1a1a2e",titleColor:"#fff",bodyColor:"#c8d6e5",borderColor:"rgba(255,255,255,.08)",borderWidth:1,callbacks:{label:function(ctx){return fmt(ctx.raw)+"원"}}}},scales:{x:{ticks:{color:"#555b6e",font:{size:9},maxTicksLimit:8},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#555b6e",font:{size:9},callback:function(v){return(v/10000).toFixed(0)+"만"}},grid:{color:"rgba(255,255,255,.04)"}}}}});}
+}
+
+window.toggle=function(idx){if(paid[idx])delete paid[idx];else paid[idx]=true;render();};
+window.setFilter=function(f){filter=f;render();};
+render();
+</script>
+</body>
+</html>
